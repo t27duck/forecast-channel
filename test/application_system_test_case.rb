@@ -1,4 +1,5 @@
 require "test_helper"
+require_relative "test_helpers/capybara_chrome_reset_patch"
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # One browser at a time. Rails only parallelizes past 50 tests, so this was

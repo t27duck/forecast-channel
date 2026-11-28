@@ -74,6 +74,13 @@ location's current conditions.
   accident, and the run that crossed the threshold turned every test into
   "Could not start a new session. No nodes support the capabilities in the
   request".
+- **Capybara is patched for Chrome 158+**
+  (`test/test_helpers/capybara_chrome_reset_patch.rb`, required by
+  `ApplicationSystemTestCase`): Capybara 3.40.0's `reset!` clears storage for
+  origin `"*"`, which Chrome now rejects, failing every system test in
+  teardown. The patch falls back to clearing all cookies plus the reset page's
+  localStorage. Delete it once a Capybara release fixes
+  teamcapybara/capybara#2865.
 - System tests need no secrets: the globe renders offline (see **Globe**), so
   `bin/rails test:system` passes on a fresh checkout with no env file at all.
 - Every visitor screen is gated on having chosen a closest location, so a system
