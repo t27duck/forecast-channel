@@ -428,7 +428,12 @@ location's current conditions.
     only `LocationGeojson::COLUMNS`, keeping `five_day_forecast` and
     `hourly_windows` — JSON columns Active Record parses on access — out of the
     query entirely. The controller rasterizes the SVG
-    glyphs in `app/javascript/lib/weather_icons.js` via `map.addImage`. The
+    glyphs in `app/javascript/lib/weather_icons.js` via `map.addImage`. Each
+    glyph carries its own dark outline as an SVG filter, because Mapbox's
+    `icon-halo-*` only works on single-colour SDF icons and pale clouds vanish
+    over ice and the imagery's own cloud. The viewBox is padded by `HALO_PAD`
+    so the outline isn't clipped, and `ICON_SIZE` is derived from it so the
+    drawing itself stays `GLYPH_SIZE` on screen. The
     Current-view icon follows each city's local day/night via
     `SolarPosition.day?` (Today/Tomorrow always use the day icon). Hovering
     shows a `.globe-popup` card built from extra `LocationGeojson` properties

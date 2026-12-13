@@ -112,6 +112,11 @@ module WeatherIconsHelper
   end
 
   # A fluffy cloud built from overlapping circles with a glossy gradient.
+  #
+  # The base bar's right end sits exactly inside the right-hand circle (their
+  # curves are tangent), so the flat bottom runs straight into that circle's
+  # curve instead of dipping before it. The highlight stays inside the big
+  # circle: any further left and it hangs off that circle's edge.
   def cloud(salt, tint: :white)
     id = "cloud-#{salt}"
     top, bottom = case tint
@@ -132,17 +137,21 @@ module WeatherIconsHelper
         <circle cx="23" cy="40" r="11"/>
         <circle cx="38" cy="35" r="14"/>
         <circle cx="47" cy="41" r="10"/>
-        <rect x="19" y="40" width="30" height="11" rx="5.5"/>
+        <rect x="19" y="40" width="33" height="11" rx="5.5"/>
       </g>
-      <ellipse cx="34" cy="27" rx="8" ry="4" fill="#ffffff" opacity="0.7"/>
+      <ellipse cx="36" cy="27" rx="7" ry="3.5" fill="#ffffff" opacity="0.7"/>
     SVG
   end
 
-  # Diagonal rain streaks. `heavy` adds a fourth, thicker streak; `short` pulls
-  # them up (under a storm cloud with a bolt).
+  # Diagonal rain streaks. `heavy` adds a fourth, thicker streak; `short` is for
+  # under a storm cloud with a bolt: pulled up, and parted to either side of it,
+  # since a middle streak would run straight through the bolt.
   def rain_streaks(short: false, heavy: false)
     y2 = short ? 57 : 60
-    xs = heavy ? [ 18, 27, 36, 45 ] : [ 22, 32, 42 ]
+    xs = if heavy then [ 18, 27, 36, 45 ]
+    elsif short then [ 21, 45 ]
+    else [ 22, 32, 42 ]
+    end
     width = heavy ? 4 : 3
     lines = xs.map { |x| %(<line x1="#{x}" y1="52" x2="#{x - 3}" y2="#{y2}"/>) }.join
     %(<g stroke="#4aa3ff" stroke-width="#{width}" stroke-linecap="round">#{lines}</g>)
@@ -238,18 +247,22 @@ module WeatherIconsHelper
     SVG
   end
 
+  # Its tip stops at y=61 so the outline clears the bottom of the viewBox; it
+  # used to end on y=64 exactly and lose its point to the edge.
   def lightning_bolt
-    %(<path d="M34 44 l-8 11 h6 l-3 9 l11 -14 h-6 l4 -6 z" fill="#ffd21e" stroke="#f0a500" stroke-width="0.8"/>)
+    %(<path d="M34 44 l-7 9.5 h5.5 l-2.5 7.5 l10 -12.5 h-5.5 l3.5 -4.5 z" fill="#ffd21e" stroke="#f0a500" stroke-width="0.8"/>)
   end
 
+  # The font is named because a bare <text> falls back to the browser's serif.
   def unknown_mark
     <<~SVG
       <circle cx="32" cy="32" r="14" fill="#94a3b8"/>
-      <text x="32" y="40" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">?</text>
+      <text x="32" y="40" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#fff">?</text>
     SVG
   end
 
-  # Three breeze swirls in a fresh teal→blue, suggesting moving air.
+  # Three breeze swirls in a fresh teal→blue, suggesting moving air. The top
+  # one curls up and the lower two curl down, away from each other.
   def air_quality_icon_body(salt)
     id = "aqi-#{salt}"
     <<~SVG
@@ -262,7 +275,7 @@ module WeatherIconsHelper
       <g fill="none" stroke="url(##{id})" stroke-width="4.5" stroke-linecap="round">
         <path d="M12 22 H40 a6 6 0 1 0 -6 -6"/>
         <path d="M12 34 H48 a6.5 6.5 0 1 1 -6.5 6.5"/>
-        <path d="M12 46 H34 a5 5 0 1 0 -5 5"/>
+        <path d="M12 46 H34 a5 5 0 1 1 -5 5"/>
       </g>
     SVG
   end

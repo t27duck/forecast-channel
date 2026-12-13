@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import mapboxgl from "mapbox-gl"
-import { WEATHER_ICONS } from "../lib/weather_icons"
+import { WEATHER_ICONS, HALO_PAD } from "../lib/weather_icons"
 
 // Name only, not an import: stream_actions.js is registered by the main bundle,
 // and mapbox-gl is why this controller ships in its own. Neither bundle can
@@ -111,7 +111,10 @@ const TOUR_FLY_MS = 4000
 const TOUR_DWELL_MS = 3500
 
 // Icons display at ICON_SIZE px, rasterized at 2x (pixelRatio) for crispness.
-const ICON_SIZE = 34
+// GLYPH_SIZE is how big the weather drawing itself appears; the image is a
+// little larger so the outline around it isn't clipped (see HALO_PAD).
+const GLYPH_SIZE = 34
+const ICON_SIZE = Math.round(GLYPH_SIZE * (24 + 2 * HALO_PAD) / 24)
 const ICON_PIXEL_RATIO = 2
 
 // A refresh sweep runs in chunks of WeatherRefresher::BATCH_SIZE, so it

@@ -10,6 +10,20 @@ const CLOUD = '<path d="M7 15h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 0 0 0 
 const PRECIP_CLOUD = '<path d="M7 13h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 0 0 0 7 13z" fill="#e8eef7"/>'
 const STORM_CLOUD = '<path d="M7 13h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 0 0 0 7 13z" fill="#cdd8ea"/>'
 
+// The cloud moved down and right, for a sun or moon peeking out above it. With
+// the plain CLOUD the sun sat almost entirely behind it, and at marker size
+// partly cloudy was indistinguishable from overcast.
+const PEEK_CLOUD = '<path d="M9 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 0 0 0 9 19z" fill="#e8eef7"/>'
+
+// The sun behind PEEK_CLOUD: five rays sweeping from 9 o'clock round to 3,
+// dropping the lower ones the cloud covers, as WeatherIconsHelper#sun does.
+const PEEK_SUN =
+  '<circle cx="8.5" cy="8.5" r="3.8" fill="#ffd257"/>' +
+  '<g stroke="#ffd257" stroke-width="1.6" stroke-linecap="round">' +
+  '<line x1="3.3" y1="8.5" x2="1.7" y2="8.5"/><line x1="4.8" y1="4.8" x2="3.7" y2="3.7"/>' +
+  '<line x1="8.5" y1="3.3" x2="8.5" y2="1.7"/><line x1="12.2" y1="4.8" x2="13.3" y2="3.7"/>' +
+  '<line x1="13.7" y1="8.5" x2="15.3" y2="8.5"/></g>'
+
 // A lightning bolt for the thunder/hail glyphs.
 const BOLT = '<path d="M12.5 13l-3.5 5h2.4L10.2 22l4-5.2h-2.5l0.8-3.8z" fill="#ffd257"/>'
 
@@ -17,17 +31,42 @@ const BOLT = '<path d="M12.5 13l-3.5 5h2.4L10.2 22l4-5.2h-2.5l0.8-3.8z" fill="#f
 // it peeks from behind a cloud (partly_night).
 const MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#ffe08a"/>'
 
-const svg = (body) => '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' + body + "</svg>"
+// The glyphs are drawn in 0–24, but the viewBox reaches HALO_PAD past it on
+// every side so the halo has somewhere to go instead of being clipped at the
+// edge. globe_controller's ICON_SIZE grows to match, so the glyphs themselves
+// stay the same size on screen.
+export const HALO_PAD = 1.5
+const VIEW = `${-HALO_PAD} ${-HALO_PAD} ${24 + 2 * HALO_PAD} ${24 + 2 * HALO_PAD}`
+
+// A dark outline, the same #030a1b as the city labels' text halo, so pale
+// clouds and snow still read over ice, desert and the satellite imagery's own
+// cloud. It has to be drawn into the image: Mapbox's icon-halo-* only applies
+// to single-colour SDF icons. Grown with a dilate before it's softened, so it
+// reads as an edge rather than a smudge.
+const HALO =
+  `<filter id="halo" filterUnits="userSpaceOnUse" x="${-HALO_PAD}" y="${-HALO_PAD}" width="${24 + 2 * HALO_PAD}" height="${24 + 2 * HALO_PAD}">` +
+  '<feMorphology in="SourceAlpha" operator="dilate" radius="0.5" result="grown"/>' +
+  '<feGaussianBlur in="grown" stdDeviation="0.45" result="soft"/>' +
+  '<feFlood flood-color="#030a1b" flood-opacity="0.75"/>' +
+  '<feComposite in2="soft" operator="in"/>' +
+  '<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>' +
+  "</filter>"
+
+const svg = (body) =>
+  `<svg viewBox="${VIEW}" xmlns="http://www.w3.org/2000/svg"><defs>${HALO}</defs>` +
+  `<g filter="url(#halo)">${body}</g></svg>`
 
 export const WEATHER_ICONS = {
+  // The four straight rays stop a unit short of the edge: their round caps
+  // reach half a stroke past the end, and ending on 1/23 put them on 0/24.
   clear:
-    svg('<circle cx="12" cy="12" r="5" fill="#ffd257"/><g stroke="#ffd257" stroke-width="2" stroke-linecap="round"><line x1="12" y1="1" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="23"/><line x1="1" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="23" y2="12"/><line x1="4" y1="4" x2="5.8" y2="5.8"/><line x1="18.2" y1="18.2" x2="20" y2="20"/><line x1="4" y1="20" x2="5.8" y2="18.2"/><line x1="18.2" y1="5.8" x2="20" y2="4"/></g>'),
+    svg('<circle cx="12" cy="12" r="5" fill="#ffd257"/><g stroke="#ffd257" stroke-width="2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.4" y1="4.4" x2="5.8" y2="5.8"/><line x1="18.2" y1="18.2" x2="19.6" y2="19.6"/><line x1="4.4" y1="19.6" x2="5.8" y2="18.2"/><line x1="18.2" y1="5.8" x2="19.6" y2="4.4"/></g>'),
   clear_night:
     svg(MOON),
   partly:
-    svg('<circle cx="8" cy="8" r="3.6" fill="#ffd257"/>' + CLOUD),
+    svg(PEEK_SUN + PEEK_CLOUD),
   partly_night:
-    svg('<g transform="translate(1 1) scale(0.5)">' + MOON + "</g>" + CLOUD),
+    svg('<g transform="translate(1 1) scale(0.5)">' + MOON + "</g>" + PEEK_CLOUD),
   overcast:
     svg(CLOUD),
   fog:
