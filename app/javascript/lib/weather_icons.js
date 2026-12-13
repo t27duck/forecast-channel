@@ -15,14 +15,16 @@ const STORM_CLOUD = '<path d="M7 13h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 
 // partly cloudy was indistinguishable from overcast.
 const PEEK_CLOUD = '<path d="M9 19h10a4 4 0 0 0 0-8 6 6 0 0 0-11.3 1.8A3.6 3.6 0 0 0 9 19z" fill="#e8eef7"/>'
 
-// The sun behind PEEK_CLOUD: five rays sweeping from 9 o'clock round to 3,
-// dropping the lower ones the cloud covers, as WeatherIconsHelper#sun does.
+// The sun behind PEEK_CLOUD: five rays sweeping from 7:30 round to 1:30, the
+// side the cloud leaves open. Unlike WeatherIconsHelper#sun there's no 3
+// o'clock ray: this cloud's shoulder rises past it, and all that showed was a
+// stub that read as a broken ray.
 const PEEK_SUN =
   '<circle cx="8.5" cy="8.5" r="3.8" fill="#ffd257"/>' +
   '<g stroke="#ffd257" stroke-width="1.6" stroke-linecap="round">' +
-  '<line x1="3.3" y1="8.5" x2="1.7" y2="8.5"/><line x1="4.8" y1="4.8" x2="3.7" y2="3.7"/>' +
-  '<line x1="8.5" y1="3.3" x2="8.5" y2="1.7"/><line x1="12.2" y1="4.8" x2="13.3" y2="3.7"/>' +
-  '<line x1="13.7" y1="8.5" x2="15.3" y2="8.5"/></g>'
+  '<line x1="4.8" y1="12.2" x2="3.7" y2="13.3"/><line x1="3.3" y1="8.5" x2="1.7" y2="8.5"/>' +
+  '<line x1="4.8" y1="4.8" x2="3.7" y2="3.7"/><line x1="8.5" y1="3.3" x2="8.5" y2="1.7"/>' +
+  '<line x1="12.2" y1="4.8" x2="13.3" y2="3.7"/></g>'
 
 // A lightning bolt for the thunder/hail glyphs.
 const BOLT = '<path d="M12.5 13l-3.5 5h2.4L10.2 22l4-5.2h-2.5l0.8-3.8z" fill="#ffd257"/>'
