@@ -6,7 +6,7 @@ location's current conditions.
 
 ## Technology Stack
 
-- Ruby 4.0, Rails 8.1, SQLite, Propshaft, Tailwind CSS, Active Storage
+- Ruby 4.1, Rails 8.1, SQLite, Propshaft, Tailwind CSS, Active Storage
 - **Background jobs**: Solid Queue in **development** as well as production —
   not the async adapter, so an enqueued job survives a restart and shows up in
   the dashboard. Development mirrors production's layout with a second `queue`
