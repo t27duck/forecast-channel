@@ -6,6 +6,12 @@ import { Controller } from "@hotwired/stimulus"
 //   data-controller="forecast press swipe"
 //   data-action="swipe:up->forecast#next swipe:down->forecast#prev"
 //
+// and, for a listener that wants to follow the finger on the way there:
+//
+//   swipe:drag     on every move once the drag has picked an axis, with
+//                  detail { axis, distance } — pixels since it did, signed
+//   swipe:release  when it ends, however it ends, just before any direction
+//
 // The pointer maths stays out of the controller that owns the panel state, the
 // same way `press` and `sixhour` are separate behaviours composed onto these
 // elements rather than folded into `forecast`.
@@ -16,15 +22,16 @@ import { Controller } from "@hotwired/stimulus"
 // already has the ▲/▼ buttons and the arrow keys.
 //
 // Not handled on purpose: the wheel/trackpad (the arrow keys are the desktop
-// answer), and dragging the panels live under the finger — that one would be
-// the more Wii-like micro-interaction, but it needs the forecast controller to
-// expose a drag/release API, drop its transition mid-drag and rubber-band at
-// the ends, so it isn't this.
+// answer).
 const POINTER_TYPES = [ "touch", "pen" ]
 
 // How far the dominant axis has to travel to count. Around 7% of a phone's
 // height: past the wobble in a tap, short of a deliberate flick.
 const MIN_DISTANCE = 50
+
+// How far before a touch is a drag at all. Just past the browser's own tap slop
+// (about 15px), so anything that could still be a tap never moves the screen.
+const DRAG_START = 16
 
 // ...and how far it has to beat the other axis by, so a diagonal drag doesn't
 // fire the wrong one. 1.6 is roughly "within 32° of the axis".
@@ -33,6 +40,7 @@ const DOMINANCE = 1.6
 export default class extends Controller {
   connect() {
     this.onPointerDown = this.onPointerDown.bind(this)
+    this.onPointerMove = this.onPointerMove.bind(this)
     this.onPointerUp = this.onPointerUp.bind(this)
     this.onPointerCancel = this.onPointerCancel.bind(this)
 
@@ -60,36 +68,64 @@ export default class extends Controller {
     // button under the finger, breaking `press`'s button lookup and the ▲/▼
     // actions. That's the same trap press_controller's click-not-pointerdown
     // comment is about.
+    window.addEventListener("pointermove", this.onPointerMove, { passive: true })
     window.addEventListener("pointerup", this.onPointerUp)
     window.addEventListener("pointercancel", this.onPointerCancel)
   }
 
+  onPointerMove(event) {
+    if (!this.start) return
+
+    const travel = this.#travel(event)
+    if (!this.axis) {
+      this.axis = this.#dominantAxis(travel)
+      if (!this.axis) return
+      // Measure from the edge of the slop, so nothing jumps — and not from this
+      // event, which on a quick flick is already most of the way there.
+      this.origin = Math.sign(travel[this.axis]) * DRAG_START
+    }
+
+    this.dispatch("drag", { detail: { axis: this.axis, distance: travel[this.axis] - this.origin } })
+  }
+
   onPointerUp(event) {
-    const start = this.start
+    if (!this.start) return
+
+    const travel = this.#travel(event)
+    this.axis ||= this.#dominantAxis(travel) // a flick too quick to report a move
+    const { axis } = this
+    if (axis) this.#suppressClick()
     this.#endGesture()
-    if (!start) return
 
-    const x = event.clientX - start.x
-    const y = event.clientY - start.y
-    const direction = this.#direction(x, y)
-    if (!direction) return
-
-    this.#suppressClick()
-    this.dispatch(direction) // → "swipe:up" / "swipe:down" / "swipe:left" / "swipe:right"
+    const direction = this.#direction(axis, travel)
+    if (direction) this.dispatch(direction) // → "swipe:up" / "swipe:down" / "swipe:left" / "swipe:right"
   }
 
   onPointerCancel() {
     this.#endGesture()
   }
 
-  // The dominant axis, if it went far enough and beat the other by enough.
-  // Null for a tap, a slow wander, or anything too diagonal to read.
-  #direction(x, y) {
+  #travel(event) {
+    return { x: event.clientX - this.start.x, y: event.clientY - this.start.y }
+  }
+
+  // Which way the drag is going, once it has gone far enough and beats the other
+  // way by enough. Null for a tap, or anything still too diagonal to read.
+  #dominantAxis({ x, y }) {
     const [ across, along ] = [ Math.abs(x), Math.abs(y) ]
 
-    if (along >= MIN_DISTANCE && along > across * DOMINANCE) return y < 0 ? "up" : "down"
-    if (across >= MIN_DISTANCE && across > along * DOMINANCE) return x < 0 ? "left" : "right"
+    if (along >= DRAG_START && along > across * DOMINANCE) return "y"
+    if (across >= DRAG_START && across > along * DOMINANCE) return "x"
     return null
+  }
+
+  // Judged on the axis the drag settled on, since that's what the reader has
+  // been watching move, and null if it ended up back near where it started.
+  #direction(axis, travel) {
+    if (!axis || Math.abs(travel[axis]) < MIN_DISTANCE) return null
+
+    if (axis === "y") return travel.y < 0 ? "up" : "down"
+    return travel.x < 0 ? "left" : "right"
   }
 
   // A finger drag still ends in a click, so without this a swipe across the
@@ -115,8 +151,13 @@ export default class extends Controller {
   }
 
   #endGesture() {
+    const dragged = this.axis
     this.start = null
+    this.axis = null
+    window.removeEventListener("pointermove", this.onPointerMove)
     window.removeEventListener("pointerup", this.onPointerUp)
     window.removeEventListener("pointercancel", this.onPointerCancel)
+
+    if (dragged) this.dispatch("release") // → "swipe:release"
   }
 }

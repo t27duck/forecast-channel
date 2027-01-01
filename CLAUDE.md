@@ -343,7 +343,15 @@ location's current conditions.
   - **Swipe** (`swipe` Stimulus controller): a generic behaviour composed onto
     `.wii` (`data-controller="forecast press swipe"`) that reads Pointer Events
     and dispatches `swipe:up`/`swipe:down`/`swipe:left`/`swipe:right`, wired to
-    `forecast#next`/`#prev` declaratively. The mapping is to the *transform*,
+    `forecast#next`/`#prev` declaratively. On the way there it
+    dispatches `swipe:drag` (past a 16px slop, so never for what could be a tap)
+    and `swipe:release`, which is how the track **follows the finger**:
+    `forecast#drag` moves it with its transition off, from wherever it is even
+    mid-slide, at a quarter of the pace past either end, and `#release` slides it
+    home. Release is dispatched *before* the direction, in the same turn, so a
+    completed swipe carries on from under the finger. The locked Credits panel is
+    `visibility: hidden`, or pulling past 5-Day would show it. An open 6-hour
+    overlay doesn't drag, since a swipe only dismisses it. The mapping is to the *transform*,
     not to "next/previous": a finger moving up drags the track up, revealing the
     panel below. **Touch and pen only** — a mouse drag across a panel is as
     likely a slip as an instruction, and the desktop already has buttons and

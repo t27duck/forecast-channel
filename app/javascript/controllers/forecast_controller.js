@@ -13,6 +13,9 @@ import { Controller } from "@hotwired/stimulus"
 const UNLOCK_KEY = "forecastCredits"
 const UNLOCK_SHOVES = 3
 
+// How much of a drag gets through once it's pulling past either end of the stack.
+const END_RESISTANCE = 0.25
+
 export default class extends Controller {
   static targets = ["track", "panel", "title", "prevControl", "prevLabel", "nextControl", "nextLabel"]
   static values = { default: String }
@@ -79,6 +82,46 @@ export default class extends Controller {
     this.#shove()
   }
 
+  // The track under the finger, from wherever it is right now — which may be
+  // partway through sliding to the last panel, and catching it there is the
+  // point. Where it goes next is decided on release, by #next/#prev.
+  drag({ detail: { axis, distance } }) {
+    if (axis !== "y" || this.#overlayOpen) return
+
+    if (this.grabbedAt === undefined) {
+      this.grabbedAt = new DOMMatrix(getComputedStyle(this.trackTarget).transform).m42
+      this.trackTarget.style.transition = "none"
+    }
+
+    // Never more than one panel at a time, since release only moves by one.
+    const panel = this.trackTarget.offsetHeight
+    const travel = Math.max(-panel, Math.min(panel, distance))
+    const offset = this.#resistEnds(this.grabbedAt + travel, -this.#lastIndex() * panel)
+    this.trackTarget.style.transform = `translateY(${offset}px)`
+  }
+
+  // Let go: slide to the current panel from wherever the finger left the track.
+  // If that was a swipe, its direction follows in the same turn and changes the
+  // destination before anything is painted.
+  release() {
+    if (this.grabbedAt === undefined) return
+
+    this.grabbedAt = undefined
+    this.trackTarget.style.transition = ""
+    this.#position()
+  }
+
+  // Past the top or bottom of the stack the track still gives, but grudgingly.
+  #resistEnds(offset, bottom) {
+    if (offset > 0) return offset * END_RESISTANCE
+    if (offset < bottom) return bottom + (offset - bottom) * END_RESISTANCE
+    return offset
+  }
+
+  get #overlayOpen() {
+    return this.element.querySelector(".wii-sixhour-zone.is-open") !== null
+  }
+
   // While the 6-hour breakdown is up, the first move backs out of it instead of
   // sliding it off screen still open — which would also strand its weekday in
   // the frozen header, over a panel it has nothing to do with. The ▼ label
@@ -88,7 +131,7 @@ export default class extends Controller {
   // Here rather than in each caller so the rule is the same whichever way the
   // reader moves: the ▲/▼ buttons, the arrow keys, or a swipe.
   #dismissOverlay() {
-    if (!this.element.querySelector(".wii-sixhour-zone.is-open")) return false
+    if (!this.#overlayOpen) return false
 
     this.dispatch("dismiss", { target: window }) // → "forecast:dismiss"
     return true
@@ -159,6 +202,11 @@ export default class extends Controller {
 
   // Where the track sits — the only part a morph can disturb.
   #position() {
+    // A drag past the end pulls up whatever is below it, which would give the
+    // secret panel away. Here because a morph brings back the server's markup.
+    const secret = this.panelTargets.find((panel) => panel.hasAttribute("data-forecast-secret"))
+    if (secret) secret.style.visibility = this.unlocked ? "" : "hidden"
+
     this.trackTarget.style.transform = `translateY(-${this.index * 100}%)`
     this.element.dataset.activePanel = this.panelTargets[this.index]?.dataset.panel
   }
