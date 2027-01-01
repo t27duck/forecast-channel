@@ -23,9 +23,9 @@
   --cursor-open-hand: url("cursors/open-hand-1-32.png") 16 16, grab;
   --cursor-grab: url("cursors/grab-1-32.png") 16 14, grabbing;
   /* Height of the silver bars. Global, because every full-screen view (the
-     forecast, the globe, settings, the picker) reuses them. The floor is 44px,
-     the smallest comfortable touch target. */
-  --chrome: clamp(44px, 7vmin, 56px);
+     forecast, the globe, settings, the picker) reuses them. The floor is 48px,
+     Android's recommended minimum touch target. */
+  --chrome: clamp(48px, 7vmin, 56px);
 
   /* The notch/home-indicator margins, zero on everything that hasn't got them.
      Only usable because the layout asks for `viewport-fit=cover`; without it
@@ -130,6 +130,9 @@ summary,
   position: relative;
   flex: 1;
   overflow: hidden;
+  /* Lets the panels size against the space they actually have (cqw/cqh) where
+     vmin isn't enough: see the phone layouts at the end of this file. */
+  container-type: size;
 }
 
 .wii__track {
@@ -188,7 +191,7 @@ summary,
   background: linear-gradient(#f6f6f6, #d7d7d7);
   color: #2a2a2a;
   font-weight: 600;
-  font-size: clamp(13px, 1.8vmin, 17px);
+  font-size: clamp(15px, 1.8vmin, 17px);
 }
 
 /* Each bar grows by its own inset and pads that much away, so the silver runs
@@ -508,10 +511,21 @@ summary,
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* Mapbox pins its logo to the corner, where it sat on top of "End". Lift it
+   clear of the bottom bar, and let it follow when the bar slides away. */
+.map-view .mapboxgl-ctrl-bottom-left {
+  bottom: calc(var(--chrome) + var(--safe-bottom));
+  transition: transform 0.45s ease;
+}
+
+.map-view.is-idle .mapboxgl-ctrl-bottom-left {
+  transform: translateY(var(--chrome));
+}
+
 /* Green banner (below the bar, right-aligned) naming the marker icons' view. */
 .map-banner {
   position: absolute;
-  top: var(--chrome);
+  top: calc(var(--chrome) + var(--safe-top));
   right: 0;
   z-index: 10;
   padding: clamp(3px, 0.8vmin, 7px) clamp(16px, 3vw, 34px);
@@ -901,6 +915,13 @@ summary,
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }
 
+/* Only the portrait rows have the width for the condition's name. */
+.wii-day__condition,
+.wii-sixhour__condition,
+.wii-sixhour-hint {
+  display: none;
+}
+
 /* Grow the day's icon with the panel, always fitting its narrow column. */
 .wii-day__icon .weather-icon {
   width: min(90%, 18vmin);
@@ -1170,8 +1191,11 @@ summary,
 }
 
 .settings__button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: clamp(150px, 20vw, 230px);
+  min-height: 48px;
   padding: clamp(8px, 1.4vmin, 14px) clamp(14px, 2vw, 26px);
   border: 1px solid #9aa0a6;
   border-radius: 8px;
@@ -1424,5 +1448,279 @@ summary,
 
   .wii__track.is-nudged {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Phone layouts
+   The panels are designed for a landscape screen. Upright, the same side by
+   side arrangement is a thin band across the middle of a very tall one, so here
+   they stack instead. Sizes use the viewport container's cqw/cqh: how much room
+   there is between the bars is what decides them, and a browser toolbar or split
+   screen changes that without changing the width.
+--------------------------------------------------------------------------- */
+@media (orientation: portrait) and (max-width: 600px) {
+  /* The centre slot carries the panel names ("5-Day Forecast"); its neighbours
+     are all one short word. */
+  .wii > .wii-top,
+  .wii > .wii-bottom {
+    grid-template-columns: 1fr 1.4fr 1fr;
+  }
+
+  .wii-arrow,
+  .wii-chrome-link {
+    gap: 5px;
+    padding-inline: 4px;
+  }
+
+  /* "5-Day Forecast" and a long city name share this line, so on phones
+     narrower than the Pixel both give a little. */
+  .wii-header__title {
+    font-size: clamp(17px, 4.8vw, 20px);
+  }
+
+  .wii-header__location {
+    font-size: clamp(15px, 4.3vw, 18px);
+  }
+
+  /* Current / Today / Tomorrow: icon over reading. */
+  .wii-conditions {
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 2cqh;
+    padding-bottom: 2cqh;
+  }
+
+  .wii-conditions__text,
+  .wii-conditions__icon {
+    flex: none;
+    width: 100%;
+  }
+
+  .wii-conditions__icon .weather-icon {
+    width: min(60cqw, 32cqh);
+  }
+
+  .wii-temp {
+    font-size: min(34cqw, 20cqh);
+  }
+
+  .wii-condition {
+    font-size: clamp(18px, 4cqh, 28px);
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  /* Even columns: three for Current's six tiles, two when there are four (or
+     two) so no row is left ragged. */
+  .wii-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wii-stats:has(> :nth-child(4):last-child),
+  .wii-stats:has(> :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .wii-stat {
+    min-width: 0;
+    padding: clamp(3px, 1cqh, 8px) 4px;
+  }
+
+  .wii-stat__label {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+
+  .wii-stat__value {
+    font-size: 17px;
+  }
+
+  /* Nothing else says Today and Tomorrow can be tapped. */
+  .wii-sixhour-hint {
+    display: block;
+    padding-top: clamp(4px, 1cqh, 8px);
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0.85;
+  }
+
+  /* Laundry / Air Quality / UV: graphic over full-width boxes. */
+  .wii-index {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4cqh;
+  }
+
+  .wii-index__figure {
+    width: min(50cqw, 32cqh);
+  }
+
+  .wii-index__panel {
+    flex: none;
+    width: 100%;
+  }
+
+  .wii-index__heading {
+    font-size: 20px;
+  }
+
+  .wii-index__value,
+  .wii-index__label {
+    min-height: clamp(80px, 20cqh, 140px);
+  }
+
+  .wii-index__value {
+    font-size: min(13cqw, 56px);
+  }
+
+  .wii-index__label {
+    font-size: 30px;
+    line-height: 1.15;
+  }
+
+  .wii-index__note {
+    font-size: 16px;
+  }
+
+  /* 5-Day: five rows, with the condition named. */
+  .wii-fiveday {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .wii-day {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .wii-day__name {
+    flex: none;
+    width: 20cqw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .wii-day__body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 0 clamp(8px, 2.9vw, 12px);
+    padding: 0 12px 0 8px;
+  }
+
+  .wii-day__icon,
+  .wii-day__condition {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .wii-day__icon {
+    margin-bottom: 0;
+  }
+
+  .wii-day__icon .weather-icon {
+    width: min(18cqw, 12cqh);
+  }
+
+  .wii-day__condition {
+    display: block;
+    font-size: clamp(14px, 3.9vw, 16px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .wii-day__high,
+  .wii-day__low {
+    grid-column: 3;
+    text-align: right;
+    font-size: min(8.5cqw, 5.5cqh);
+  }
+
+  /* 6-Hour: four rows, each a tile beside its hours and condition. */
+  .wii-sixhour__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2cqh;
+  }
+
+  .wii-sixhour__cell {
+    display: grid;
+    grid-template-columns: 28cqw minmax(0, 1fr);
+    column-gap: 16px;
+  }
+
+  .wii-sixhour__icon {
+    grid-row: 1 / span 2;
+    height: 18cqh;
+  }
+
+  .wii-sixhour__icon .weather-icon {
+    width: auto;
+    height: 82%;
+  }
+
+  .wii-sixhour__range {
+    align-self: end;
+    flex-direction: row;
+    gap: 0.35em;
+    padding-top: 0;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .wii-sixhour__range span + span::before {
+    content: "\2013\00a0";
+  }
+
+  .wii-sixhour__condition {
+    display: block;
+    align-self: start;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .wii-credits__blurb,
+  .wii-credits__row {
+    font-size: 15px;
+  }
+}
+
+/* On its side, a phone leaves under 200px between the bars. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .wii-conditions {
+    padding-bottom: 0;
+  }
+
+  .wii-conditions__icon .weather-icon {
+    width: min(82%, 52cqh);
+  }
+
+  /* There's width to spare but no height for a second line. */
+  .wii-condition {
+    max-width: none;
+  }
+
+  /* Too tall for one column here: it's centred, so it spilled upwards too, and
+     its suns showed on the 5-Day panel that is meant to be hiding it. */
+  .wii-credits {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    justify-items: center;
+    gap: 4px 24px;
+  }
+
+  .wii-credits__list {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: center;
   }
 }

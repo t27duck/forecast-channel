@@ -1,8 +1,14 @@
 <%# 6-hour breakdown overlay for a day. Locals: location, day ("today"/"tomorrow"). %>
+<% windows = six_hour_windows(location, day) %>
+<%# Phones only (see the stylesheet's "Phone layouts"): says the panel can be
+    tapped, when there's something behind it worth tapping for. %>
+<% if windows.any? { |window| window[:data] } %>
+  <div class="wii-sixhour-hint">Tap for 6-hour weather</div>
+<% end %>
 <div class="wii-sixhour" data-sixhour-target="overlay">
   <div class="wii-sixhour__heading">6-Hour Weather</div>
   <div class="wii-sixhour__grid">
-    <% six_hour_windows(location, day).each do |window| %>
+    <% windows.each do |window| %>
       <div class="wii-sixhour__cell">
         <div class="wii-sixhour__icon">
           <% if window[:data] %>
@@ -15,6 +21,7 @@
           <span><%= window[:from] %></span>
           <span><%= window[:to] %></span>
         </div>
+        <div class="wii-sixhour__condition"><%= window.dig(:data, "condition_label") || "No data" %></div>
       </div>
     <% end %>
   </div>
