@@ -89,6 +89,22 @@ class ForecastMobileTest < ApplicationSystemTestCase
     assert_selector "#panel_today .wii-sixhour-hint", text: "Tap for 6-hour weather"
   end
 
+  test "the 5-Day icons sit centred over their temperatures on a phone held sideways" do
+    open_forecast_at(*PIXEL_10A_SIDEWAYS)
+
+    offsets = evaluate_script(<<~JS)
+      [ ...document.querySelectorAll(".wii-day") ].map((day) => {
+        const centre = (selector) => {
+          const box = day.querySelector(selector).getBoundingClientRect()
+          return box.left + box.width / 2
+        }
+        return Math.abs(centre(".weather-icon") - centre(".wii-day__high"))
+      })
+    JS
+    assert_equal 5, offsets.size
+    assert_operator offsets.max, :<=, 1
+  end
+
   private
 
   def open_forecast_at(width, height)

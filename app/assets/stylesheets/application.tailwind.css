@@ -911,6 +911,9 @@ summary,
 .wii-day__icon {
   display: flex;
   align-items: center;
+  /* The box keeps the width of the size the helper asks for, so an icon scaled
+     below that would otherwise sit to its left. */
+  justify-content: center;
   margin-bottom: clamp(4px, 1.4vmin, 16px);
   filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
 }
@@ -1623,6 +1626,7 @@ summary,
   }
 
   .wii-day__icon {
+    justify-content: flex-start;
     margin-bottom: 0;
   }
 
