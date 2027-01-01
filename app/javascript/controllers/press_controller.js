@@ -18,10 +18,21 @@ export default class extends Controller {
   connect() {
     this.onPress = this.onPress.bind(this)
     this.element.addEventListener("click", this.onPress)
+
+    // A button that leaves the page is still dipping when Turbo snapshots it,
+    // and the copy has no animationend listener to release it — so pressing
+    // back would find it lit for good.
+    this.onBeforeCache = this.onBeforeCache.bind(this)
+    document.addEventListener("turbo:before-cache", this.onBeforeCache)
   }
 
   disconnect() {
     this.element.removeEventListener("click", this.onPress)
+    document.removeEventListener("turbo:before-cache", this.onBeforeCache)
+  }
+
+  onBeforeCache() {
+    this.element.querySelectorAll(".is-pressed").forEach((button) => button.classList.remove("is-pressed"))
   }
 
   onPress(event) {

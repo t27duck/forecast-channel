@@ -271,20 +271,34 @@ summary,
 }
 
 /* Wii-style hover/press: the whole cell turns blue with white text. */
-.wii-arrow:hover,
 .wii-arrow.is-pressed,
-.wii-chrome-link:hover,
 .wii-chrome-link.is-pressed,
-.wii-mute:hover,
 .wii-mute.is-pressed {
   background: linear-gradient(#a6d6f7, #6fb7ef);
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
 }
 
-.wii-arrow:hover .wii-arrow__glyph,
 .wii-arrow.is-pressed .wii-arrow__glyph {
   color: #fff;
+}
+
+/* The same for hover, except on a touchscreen, which leaves :hover on whatever
+   was tapped last: the button would stay lit until something else was. Ruling
+   touch out rather than asking for (hover: hover), which is also false where no
+   pointing device is reported at all (headless Chrome, for one). */
+@media not ((hover: none) and (pointer: coarse)) {
+  .wii-arrow:hover,
+  .wii-chrome-link:hover,
+  .wii-mute:hover {
+    background: linear-gradient(#a6d6f7, #6fb7ef);
+    color: #fff;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+  }
+
+  .wii-arrow:hover .wii-arrow__glyph {
+    color: #fff;
+  }
 }
 
 /* Wii-style press: the button dips toward the nearest screen edge (up on the

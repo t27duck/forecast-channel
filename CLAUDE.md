@@ -806,6 +806,12 @@ split.
     own. `.wii` takes `touch-action: pinch-zoom` — claiming the vertical gesture
     for the swipe controller while deliberately *keeping* zoom, which `none`
     would remove from a screen sized entirely in `clamp()`s.
+  - A bar button's blue **must come off after a tap**, and two things keep it on.
+    A touchscreen leaves `:hover` on the last thing tapped, so the bars' hover
+    rules exclude `(hover: none) and (pointer: coarse)`. And a button that
+    navigates is mid-dip when Turbo snapshots the page, so `press_controller`
+    drops `is-pressed` on `turbo:before-cache`, or going back restores it lit.
+    `test/system/press_test.rb` covers both.
   - The globe's bars get `@media (hover: none) { opacity: 0.8 }`, since their
     `:hover` rule never fires on a phone and the whole control surface would
     otherwise sit at a fifth opacity forever.
