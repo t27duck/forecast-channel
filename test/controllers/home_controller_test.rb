@@ -136,7 +136,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the splash still plays for a first-time visitor, handing over to the picker" do
-    get root_url
+    travel_to(ORDINARY_DAY) { get root_url }
 
     assert_response :success
     assert_select ".splash__message", text: "One moment, please…"

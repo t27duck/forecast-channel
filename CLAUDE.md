@@ -774,9 +774,22 @@ split.
     actually wants ("scale with whichever dimension is tighter"), and on any
     landscape viewport `vmin` **is** `vh`, so nothing about the desktop
     rendering changed. `test/system/forecast_mobile_test.rb` measures every
-    panel at 390×844 and fails on anything past either edge or any text wider
-    than its own box — the failure mode here is silent clipping by
+    panel at four phone-sized viewports (the Pixel 10a, upright and on its
+    side, among them) and fails on anything past the panel's edges or any text
+    wider than its own box — the failure mode here is silent clipping by
     `overflow: hidden`, which no ordinary assertion would notice.
+  - **Phone layouts** (the two media queries closing
+    `application.tailwind.css`): the panels were designed for landscape, and
+    side by side on an upright phone they were a thin band across a mostly empty
+    screen. In portrait up to 600px wide they **stack** instead — icon over
+    reading, 5-Day and the 6-hour overlay as rows that also name each condition,
+    stats in an even grid — and Today/Tomorrow gain a "Tap for 6-hour weather"
+    hint. Sizes there are `cqw`/`cqh` against `.wii-viewport` (a
+    `container-type: size` container) rather than `vmin`, because the height left
+    between the bars is what decides them. The second query covers a phone on its
+    side, under 200px between the bars; Credits goes two-column there, since a
+    centred column that overflows spills *upwards* and showed its suns on the
+    5-Day panel that hides it.
   - `.wii-index__figure` overrides the fixed icon size `WeatherIconsHelper`
     renders, because at 110px it took a third of a phone's width and left the
     reading beside it nowhere to sit; the ceiling is the helper's own size, so
@@ -785,7 +798,7 @@ split.
     `env(safe-area-inset-*)` is reported as 0; `:root` names the four insets as
     `--safe-*`, and each bar grows by its own inset and pads that much away, so
     the silver runs under the status bar and home indicator while the buttons
-    stay a full `--chrome` tall (floored at 44px, the smallest comfortable touch
+    stay a full `--chrome` tall (floored at 48px, Android's recommended touch
     target).
   - `overscroll-behavior: none` is set on `html` (only the root propagates it to
     the viewport), scoped by `:has()` so the admin CRUD screens keep ordinary
@@ -793,6 +806,12 @@ split.
     own. `.wii` takes `touch-action: pinch-zoom` — claiming the vertical gesture
     for the swipe controller while deliberately *keeping* zoom, which `none`
     would remove from a screen sized entirely in `clamp()`s.
+  - A bar button's blue **must come off after a tap**, and two things keep it on.
+    A touchscreen leaves `:hover` on the last thing tapped, so the bars' hover
+    rules exclude `(hover: none) and (pointer: coarse)`. And a button that
+    navigates is mid-dip when Turbo snapshots the page, so `press_controller`
+    drops `is-pressed` on `turbo:before-cache`, or going back restores it lit.
+    `test/system/press_test.rb` covers both.
   - The globe's bars get `@media (hover: none) { opacity: 0.8 }`, since their
     `:hover` rule never fires on a phone and the whole control surface would
     otherwise sit at a fifth opacity forever.
