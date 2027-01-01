@@ -24,9 +24,10 @@
 <% below = panel_neighbour_title(active, 1) %>
 
 <%# Swipe maps to the transform rather than to "next/previous": a finger moving
-    up drags the track up, which brings the panel below into view. %>
+    up drags the track up, which brings the panel below into view. The track
+    follows the finger on the way, and springs back if it didn't go far enough. %>
 <div class="wii" data-controller="forecast press swipe"
-  data-action="swipe:up->forecast#next swipe:down->forecast#prev"
+  data-action="swipe:drag->forecast#drag swipe:release->forecast#release swipe:up->forecast#next swipe:down->forecast#prev"
   data-forecast-default-value="<%= active %>" data-active-panel="<%= active %>">
   <%# Fixed silver top bar — its ▲ label updates to the panel above.
       Frozen against a refresh morph: the ▲ label and the mute icon's state are
